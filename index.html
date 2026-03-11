@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبةلمصنوعة من قبل الملك</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f2f5; margin: 0; }
+        #game-container { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 350px; }
+        .hidden { display: none; }
+        .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .cell { width: 100px; height: 100px; background: #e9ecef; display: flex; justify-content: center; align-items: center; font-size: 2rem; font-weight: bold; cursor: pointer; border-radius: 8px; transition: 0.3s; }
+        .cell:hover { background: #dee2e6; }
+        .cell.taken { cursor: not-allowed; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; margin-top: 10px; }
+        button:hover { background: #0056b3; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; width: 80%; }
+        .status { margin-bottom: 15px; font-weight: bold; color: #333; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="menu-screen">
+        <h2>Welcome to TIC TAC TOE</h2>
+        <button onclick="showSetup()">Start Game</button>
+    </div>
+
+    <div id="setup-screen" class="hidden">
+        <h3>Player Details</h3>
+        <div id="p1-setup">
+            <p>Player 1</p>
+            <input type="text" id="p1-name" placeholder="Name (Letters only)">
+            <input type="text" id="p1-symbol" placeholder="Symbol (Single letter)" maxlength="1">
+        </div>
+        <div id="p2-setup" class="margin-top:10px">
+            <p>Player 2</p>
+            <input type="text" id="p2-name" placeholder="Name (Letters only)">
+            <input type="text" id="p2-symbol" placeholder="Symbol (Single letter)" maxlength="1">
+        </div>
+        <button onclick="startGame()">Play Now</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div class="status" id="turn-display"></div>
+        <div class="board" id="board">
+            <div class="cell" onclick="makeMove(0)"></div>
+            <div class="cell" onclick="makeMove(1)"></div>
+            <div class="cell" onclick="makeMove(2)"></div>
+            <div class="cell" onclick="makeMove(3)"></div>
+            <div class="cell" onclick="makeMove(4)"></div>
+            <div class="cell" onclick="makeMove(5)"></div>
+            <div class="cell" onclick="makeMove(6)"></div>
+            <div class="cell" onclick="makeMove(7)"></div>
+            <div class="cell" onclick="makeMove(8)"></div>
+        </div>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h2 id="result-message"></h2>
+        <button onclick="restartGame()">Restart</button>
+        <button onclick="location.reload()">Quit</button>
+    </div>
+</div>
+
+<script>
+    let players = [];
+    let currentPlayerIndex = 0;
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let gameActive = false;
+
+    function showSetup() {
+        document.getElementById('menu-screen').classList.add('hidden');
+        document.getElementById('setup-screen').classList.remove('hidden');
+    }
+
+    function startGame() {
+        const n1 = document.getElementById('p1-name').value;
+        const s1 = document.getElementById('p1-symbol').value;
+        const n2 = document.getElementById('p2-name').value;
+        const s2 = document.getElementById('p2-symbol').value;
+
+        // التحقق من المدخلات (نفس منطق الكود الخاص بك)
+        if (!/^[a-zA-Z]+$/.test(n1) || !/^[a-zA-Z]+$/.test(n2)) {
+            alert("Names must be letters only!"); return;
+        }
+        if (s1.length !== 1 || s2.length !== 1 || s1 === s2) {
+            alert("Symbols must be a single unique letter!"); return;
+        }
+
+        players = [
+            { name: n1, symbol: s1 },
+            { name: n2, symbol: s2 }
+        ];
+
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        gameActive = true;
+        updateStatus();
+    }
+
+    function makeMove(index) {
+        if (board[index] === "" && gameActive) {
+            board[index] = players[currentPlayerIndex].symbol;
+            document.getElementsByClassName('cell')[index].innerText = board[index];
+            document.getElementsByClassName('cell')[index].classList.add('taken');
+            
+            if (checkWin()) {
+                endGame(`Winner: ${players[currentPlayerIndex].name}!`);
+            } else if (board.every(cell => cell !== "")) {
+                endGame("It's a Draw!");
+            } else {
+                currentPlayerIndex = 1 - currentPlayerIndex;
+                updateStatus();
+            }
+        }
+    }
+
+    function checkWin() {
+        const winCombos = [
+            [0,1,2], [3,4,5], [6,7,8], // أفقي
+            [0,3,6], [1,4,7], [2,5,8], // عمودي
+            [0,4,8], [2,4,6]           // قطري
+        ];
+        return winCombos.some(combo => {
+            return combo.every(i => board[i] === players[currentPlayerIndex].symbol);
+        });
+    }
+
+    function updateStatus() {
+        document.getElementById('turn-display').innerText = `${players[currentPlayerIndex].name}'s turn (${players[currentPlayerIndex].symbol})`;
+    }
+
+    function endGame(msg) {
+        gameActive = false;
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        document.getElementById('result-message').innerText = msg;
+    }
+
+    function restartGame() {
+        board = ["", "", "", "", "", "", "", "", ""];
+        currentPlayerIndex = 0;
+        gameActive = true;
+        Array.from(document.getElementsByClassName('cell')).forEach(c => c.innerText = "");
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        updateStatus();
+    }
+</script>
+
+</body>
+</html>
